@@ -1,0 +1,5 @@
+[start]
+cmd = "npm run start:prod"
+
+[phases.build]
+cmds = ["npm install"]
