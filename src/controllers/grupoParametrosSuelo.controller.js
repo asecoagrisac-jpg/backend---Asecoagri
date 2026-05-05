@@ -66,36 +66,12 @@ const update = catchError(async(req, res) => {
 
 // Endpoint especial para crear grupo + parámetros en una transacción
 const createGrupoConParametros = catchError(async(req, res) => {
-    console.log('🔍 BACKEND - createGrupoConParametros recibido:');
-    console.log('🔍 req.body:', req.body);
-
     const {
         grupoNombre,
         grupoCodigo,
-        grupoDescripcion = '',
+        grupoDescripcion = null,
         parametros = []
     } = req.body;
-
-    console.log('🔍 BACKEND - parametros recibidos:', parametros);
-    parametros.forEach((param, index) => {
-        console.log(`🔍 BACKEND - Parámetro ${index + 1}:`, {
-            nombre: param.nombre,
-            unidad: param.unidad,
-            categoria: param.categoria,
-            tipo: param.tipo,
-            subcategoria: param.subcategoria,
-            rangos: {
-                criticoBajo: param.criticoBajo,
-                aceptableBajoMin: param.aceptableBajoMin,
-                aceptableBajoMax: param.aceptableBajoMax,
-                optimoMin: param.optimoMin,
-                optimoMax: param.optimoMax,
-                aceptableAltoMin: param.aceptableAltoMin,
-                aceptableAltoMax: param.aceptableAltoMax,
-                criticoAlto: param.criticoAlto
-            }
-        });
-    });
 
     // Validar rangos obligatorios para cada parámetro
     const parametrosSinRangos = [];
@@ -126,7 +102,7 @@ const createGrupoConParametros = catchError(async(req, res) => {
         const grupo = await GrupoParametrosSuelo.create({
             nombre: grupoNombre,
             codigo: grupoCodigo,
-            descripcion: grupoDescripcion,
+            descripcion: grupoDescripcion || null,
             activo: true
         }, { transaction });
 
@@ -141,7 +117,7 @@ const createGrupoConParametros = catchError(async(req, res) => {
                 tipo: param.tipo || 'suelo',
                 subcategoria: param.subcategoria || null,
                 orden: param.orden,
-                descripcion: param.descripcion || '',
+                descripcion: param.descripcion || null,
                 // Rangos detallados
                 criticoBajo: param.criticoBajo || null,
                 aceptableBajoMin: param.aceptableBajoMin || null,
@@ -179,18 +155,12 @@ const createGrupoConParametros = catchError(async(req, res) => {
 const updateGrupoConParametros = catchError(async(req, res) => {
     const { id } = req.params;
 
-    console.log('🔍 BACKEND - updateGrupoConParametros recibido:');
-    console.log('🔍 ID del grupo:', id);
-    console.log('🔍 req.body:', req.body);
-
     const {
         nombre,
         codigo,
         descripcion,
         parametros = []
     } = req.body;
-
-    console.log('🔍 BACKEND - parametros a actualizar:', parametros);
 
     // Validar rangos obligatorios para cada parámetro
     const parametrosSinRangos = [];
@@ -221,29 +191,14 @@ const updateGrupoConParametros = catchError(async(req, res) => {
         await GrupoParametrosSuelo.update({
             nombre,
             codigo,
-            descripcion
-        }, { 
+            descripcion: descripcion || null
+        }, {
             where: { id },
-            transaction 
+            transaction
         });
 
         // 2. Actualizar los parámetros asociados
         for (const param of parametros) {
-            console.log(`🔍 BACKEND - Actualizando parámetro ${param.id}:`, {
-                nombre: param.nombre,
-                unidad: param.unidad,
-                rangos: {
-                    criticoBajo: param.criticoBajo,
-                    aceptableBajoMin: param.aceptableBajoMin,
-                    aceptableBajoMax: param.aceptableBajoMax,
-                    optimoMin: param.optimoMin,
-                    optimoMax: param.optimoMax,
-                    aceptableAltoMin: param.aceptableAltoMin,
-                    aceptableAltoMax: param.aceptableAltoMax,
-                    criticoAlto: param.criticoAlto
-                }
-            });
-
             await ParametroSuelo.update({
                 nombre: param.nombre,
                 unidad: param.unidad || '',
@@ -251,7 +206,7 @@ const updateGrupoConParametros = catchError(async(req, res) => {
                 tipo: param.tipo || 'suelo',
                 subcategoria: param.subcategoria || null,
                 orden: param.orden,
-                descripcion: param.descripcion || '',
+                descripcion: param.descripcion || null,
                 // Rangos detallados
                 criticoBajo: param.criticoBajo || null,
                 aceptableBajoMin: param.aceptableBajoMin || null,

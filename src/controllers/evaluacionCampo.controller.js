@@ -347,11 +347,34 @@ const create = catchError(async(req, res) => {
         // Función para calcular el estado del parámetro de arquitectura
         const calcularEstadoArquitectura = (valor, parametro) => {
             const val = parseFloat(valor);
-            
-            if (val < parametro.valor_min) return 'DEFICIENTE';
-            else if (val >= parametro.valor_min && val <= parametro.valor_max) return 'ACEPTABLE';
-            else if (val > parametro.valor_max) return 'EXCELENTE';
-            else return 'FUERA_RANGO';
+
+            // MÉTODO DETALLADO (5 zonas)
+            if (parametro.metodo_evaluacion === 'detallado') {
+                const criticoBajo = parseFloat(parametro.criticoBajo);
+                const aceptableBajoMin = parseFloat(parametro.aceptableBajoMin);
+                const aceptableBajoMax = parseFloat(parametro.aceptableBajoMax);
+                const optimoMin = parseFloat(parametro.optimoMin);
+                const optimoMax = parseFloat(parametro.optimoMax);
+                const aceptableAltoMin = parseFloat(parametro.aceptableAltoMin);
+                const aceptableAltoMax = parseFloat(parametro.aceptableAltoMax);
+                const criticoAlto = parseFloat(parametro.criticoAlto);
+
+                if (!isNaN(criticoBajo) && val <= criticoBajo) return 'CRITICO_BAJO';
+                if (!isNaN(aceptableBajoMin) && !isNaN(aceptableBajoMax) && val >= aceptableBajoMin && val <= aceptableBajoMax) return 'ACEPTABLE_BAJO';
+                if (!isNaN(optimoMin) && !isNaN(optimoMax) && val >= optimoMin && val <= optimoMax) return 'OPTIMO';
+                if (!isNaN(aceptableAltoMin) && !isNaN(aceptableAltoMax) && val >= aceptableAltoMin && val <= aceptableAltoMax) return 'ACEPTABLE_ALTO';
+                if (!isNaN(criticoAlto) && val >= criticoAlto) return 'CRITICO_ALTO';
+                return 'FUERA_RANGO';
+            }
+
+            // MÉTODO SIMPLE (3 zonas) - default
+            const min = parseFloat(parametro.valor_min);
+            const max = parseFloat(parametro.valor_max);
+            if (isNaN(min) || isNaN(max)) return 'FUERA_RANGO';
+            if (val < min) return 'DEFICIENTE';
+            if (val >= min && val <= max) return 'ACEPTABLE';
+            if (val > max) return 'EXCELENTE';
+            return 'FUERA_RANGO';
         };
         
         // Crear registros para cada parámetro
@@ -1543,10 +1566,34 @@ const updateParametrosEvaluados = catchError(async(req, res) => {
 
     const calcEstadoArquitectura = (valor, param) => {
         const val = parseFloat(valor);
-        if (val < param.valor_min) return 'DEFICIENTE';
-        else if (val >= param.valor_min && val <= param.valor_max) return 'ACEPTABLE';
-        else if (val > param.valor_max) return 'EXCELENTE';
-        else return 'FUERA_RANGO';
+
+        // MÉTODO DETALLADO (5 zonas)
+        if (param.metodo_evaluacion === 'detallado') {
+            const criticoBajo = parseFloat(param.criticoBajo);
+            const aceptableBajoMin = parseFloat(param.aceptableBajoMin);
+            const aceptableBajoMax = parseFloat(param.aceptableBajoMax);
+            const optimoMin = parseFloat(param.optimoMin);
+            const optimoMax = parseFloat(param.optimoMax);
+            const aceptableAltoMin = parseFloat(param.aceptableAltoMin);
+            const aceptableAltoMax = parseFloat(param.aceptableAltoMax);
+            const criticoAlto = parseFloat(param.criticoAlto);
+
+            if (!isNaN(criticoBajo) && val <= criticoBajo) return 'CRITICO_BAJO';
+            if (!isNaN(aceptableBajoMin) && !isNaN(aceptableBajoMax) && val >= aceptableBajoMin && val <= aceptableBajoMax) return 'ACEPTABLE_BAJO';
+            if (!isNaN(optimoMin) && !isNaN(optimoMax) && val >= optimoMin && val <= optimoMax) return 'OPTIMO';
+            if (!isNaN(aceptableAltoMin) && !isNaN(aceptableAltoMax) && val >= aceptableAltoMin && val <= aceptableAltoMax) return 'ACEPTABLE_ALTO';
+            if (!isNaN(criticoAlto) && val >= criticoAlto) return 'CRITICO_ALTO';
+            return 'FUERA_RANGO';
+        }
+
+        // MÉTODO SIMPLE (3 zonas) - default
+        const min = parseFloat(param.valor_min);
+        const max = parseFloat(param.valor_max);
+        if (isNaN(min) || isNaN(max)) return 'FUERA_RANGO';
+        if (val < min) return 'DEFICIENTE';
+        if (val >= min && val <= max) return 'ACEPTABLE';
+        if (val > max) return 'EXCELENTE';
+        return 'FUERA_RANGO';
     };
 
     // Actualizar cada parámetro

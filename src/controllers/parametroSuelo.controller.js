@@ -1,8 +1,15 @@
 const catchError = require('../utils/catchError');
 const ParametroSuelo = require('../models/ParametroSuelo');
+const GrupoParametrosSuelo = require('../models/GrupoParametrosSuelo');
 
 const getAll = catchError(async(req, res) => {
-    const results = await ParametroSuelo.findAll();
+    const results = await ParametroSuelo.findAll({
+        include: [{
+            model: GrupoParametrosSuelo,
+            as: 'grupo',
+            attributes: ['id', 'nombre', 'codigo']
+        }]
+    });
     return res.json(results);
 });
 
@@ -64,7 +71,13 @@ const create = catchError(async(req, res) => {
 
 const getOne = catchError(async(req, res) => {
     const { id } = req.params;
-    const result = await ParametroSuelo.findByPk(id);
+    const result = await ParametroSuelo.findByPk(id, {
+        include: [{
+            model: GrupoParametrosSuelo,
+            as: 'grupo',
+            attributes: ['id', 'nombre', 'codigo']
+        }]
+    });
     if(!result) return res.sendStatus(404);
     return res.json(result);
 });
@@ -83,26 +96,23 @@ const remove = catchError(async(req, res) => {
     let nombreGrupo = null;
     
     if(grupoId) {
-        const GrupoParametrosSuelo = require('../models/GrupoParametrosSuelo');
-        
         // Contar parámetros del grupo
         const totalParametros = await ParametroSuelo.count({
             where: { grupoId }
         });
-        
+
         esUltimoParametro = totalParametros === 1;
-        
+
         // Obtener nombre del grupo
         const grupo = await GrupoParametrosSuelo.findByPk(grupoId);
         nombreGrupo = grupo ? grupo.nombre : null;
     }
-    
+
     // Eliminar el parámetro
     await ParametroSuelo.destroy({ where: {id} });
-    
+
     // Si era el último parámetro, eliminar también el grupo
     if(esUltimoParametro && grupoId) {
-        const GrupoParametrosSuelo = require('../models/GrupoParametrosSuelo');
         await GrupoParametrosSuelo.destroy({ where: {id: grupoId} });
         
         return res.json({
@@ -136,7 +146,14 @@ const update = catchError(async(req, res) => {
         { where: {id}, returning: true }
     );
     if(result[0] === 0) return res.sendStatus(404);
-    return res.json(result[1][0]);
+    const updated = await ParametroSuelo.findByPk(id, {
+        include: [{
+            model: GrupoParametrosSuelo,
+            as: 'grupo',
+            attributes: ['id', 'nombre', 'codigo']
+        }]
+    });
+    return res.json(updated);
 });
 
 // Verificar si es el último parámetro del grupo
@@ -157,13 +174,11 @@ const checkLastParameter = catchError(async(req, res) => {
         });
     }
     
-    const GrupoParametrosSuelo = require('../models/GrupoParametrosSuelo');
-    
     // Contar parámetros del grupo
     const totalParametros = await ParametroSuelo.count({
         where: { grupoId }
     });
-    
+
     // Obtener info del grupo
     const grupo = await GrupoParametrosSuelo.findByPk(grupoId);
     
