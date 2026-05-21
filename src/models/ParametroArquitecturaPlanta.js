@@ -84,6 +84,12 @@ const ParametroArquitecturaPlanta = sequelize.define('parametroArquitecturaPlant
     allowNull: false,
     comment: 'Unidad de medida (macollos, cm, espigas, etc.)'
   },
+  requerido: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+    comment: 'Si el parámetro debe llenarse obligatoriamente en cada evaluación'
+  },
   activo: {
     type: DataTypes.BOOLEAN,
     allowNull: false,

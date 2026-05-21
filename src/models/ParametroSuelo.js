@@ -91,7 +91,7 @@ const ParametroSuelo = sequelize.define('parametroSuelo', {
   requerido: {
     type: DataTypes.BOOLEAN,
     allowNull: false,
-    defaultValue: false,
+    defaultValue: true,
   },
   activo: {
     type: DataTypes.BOOLEAN,

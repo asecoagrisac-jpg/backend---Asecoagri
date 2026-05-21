@@ -17,7 +17,7 @@ const EvaluacionParametros = sequelize.define('evaluacionParametros', {
   },
   valor: {
     type: DataTypes.DECIMAL(10, 2),
-    allowNull: false
+    allowNull: true
   },
   estado: {
     type: DataTypes.STRING(50),
