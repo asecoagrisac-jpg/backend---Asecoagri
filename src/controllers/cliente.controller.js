@@ -5,7 +5,7 @@ const { Op } = require('sequelize');
 
 const getAll = catchError(async(req, res) => {
     console.log('=== OBTENIENDO CLIENTES ===');
-    const { rol, zonasIds } = req.user;
+    const { id: userId, rol, zonasIds } = req.user;
 
     let results;
 
@@ -14,30 +14,38 @@ const getAll = catchError(async(req, res) => {
         results = await Cliente.findAll();
         console.log(`✅ [ADMIN] Total clientes: ${results.length}`);
     } else {
-        // Supervisor y promotor solo ven clientes que tienen parcelas en sus zonas
-        if (!zonasIds || zonasIds.length === 0) {
-            console.log(`⚠️ Usuario sin zonas asignadas`);
-            return res.json([]);
-        }
+        // Supervisor y promotor ven:
+        //   1) Clientes con parcelas en sus zonas asignadas, y
+        //   2) Clientes que ellos mismos registraron (userId), aunque todavía no
+        //      tengan ninguna parcela. Esto incluye prospectos y clientes recién
+        //      creados pendientes de asignarles su primera parcela.
+        //
+        // Sin la condición (2) un cliente recién creado por el promotor desaparecía
+        // de la lista y del selector de "Nueva Parcela" (no tenía parcela aún),
+        // impidiéndole crear la parcela: círculo vicioso.
+        const orConditions = [{ userId }];
 
-        // Obtener IDs de clientes que tienen parcelas en las zonas del usuario
-        const parcelasEnZonas = await Parcela.findAll({
-            where: { zonaId: zonasIds },
-            attributes: ['clienteId'],
-            group: ['clienteId']
-        });
+        if (zonasIds && zonasIds.length > 0) {
+            // Obtener IDs de clientes que tienen parcelas en las zonas del usuario
+            const parcelasEnZonas = await Parcela.findAll({
+                where: { zonaId: zonasIds },
+                attributes: ['clienteId'],
+                group: ['clienteId']
+            });
 
-        const clienteIds = parcelasEnZonas.map(p => p.clienteId).filter(id => id !== null);
+            const clienteIds = parcelasEnZonas
+                .map(p => p.clienteId)
+                .filter(id => id !== null);
 
-        if (clienteIds.length === 0) {
-            console.log(`⚠️ No hay clientes con parcelas en las zonas ${zonasIds}`);
-            return res.json([]);
+            if (clienteIds.length > 0) {
+                orConditions.push({ id: clienteIds });
+            }
         }
 
         results = await Cliente.findAll({
-            where: { id: clienteIds }
+            where: { [Op.or]: orConditions }
         });
-        console.log(`✅ [${rol.toUpperCase()}] Clientes en zonas ${zonasIds}: ${results.length}`);
+        console.log(`✅ [${rol.toUpperCase()}] Clientes visibles (zonas ${JSON.stringify(zonasIds)} + propios userId=${userId}): ${results.length}`);
     }
 
     return res.json(results);
